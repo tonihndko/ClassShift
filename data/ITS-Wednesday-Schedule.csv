@@ -1,0 +1,17 @@
+day,start_time,end_time,room,capacity,course_code,course_title,student_count
+Wednesday,13:00,15:30,AA 101,50,VN231313,Machine Elements I,28
+Wednesday,13:00,15:30,AA 102,50,VN231101,Engineering Drawing,43
+Wednesday,13:00,15:30,BB 103,45,UG234912,Indonesian Language,28
+Wednesday,13:00,14:20,BB 104,45,VM231311,Fluid Mechanics,34
+Wednesday,13:00,15:30,BB 208,60,VN231528,Maintenance Engineering and Management,45
+Wednesday,13:00,15:30,BB 200,16,,,
+Wednesday,13:00,15:30,BB 203,80,VN231736,Scientific Writing,47
+Wednesday,13:00,15:30,Computer Lab,45,,,
+Wednesday,16:00,18:30,AA 101,50,VN231315,Manufacturing Processes,25
+Wednesday,16:00,18:30,AA 102,50,VM231526,Maintenance Engineering and Management,46
+Wednesday,16:00,18:30,BB 103,45,VM231733,Heat Treatment,41
+Wednesday,16:00,17:40,BB 104,45,VN231316,Electrical Machines,30
+Wednesday,16:00,18:30,BB 208,60,VW231901,Mathematics,44
+Wednesday,16:00,18:30,BB 200,16,,,
+Wednesday,16:00,18:30,BB 203,80,VN231528,Maintenance Engineering and Management,47
+Wednesday,16:00,17:40,Computer Lab,45,VM231314,MK3L,34

@@ -1,0 +1,26 @@
+{
+  "source": "ClassShift simulated facilities check",
+  "checked": "12:45",
+  "open": "08:00",
+  "close": "19:00",
+  "rooms": {
+    "AA 101": "West hall",
+    "AA 102": "West hall",
+    "BB 103": "East hall",
+    "BB 104": "East hall",
+    "Computer Lab": "West hall",
+    "BB 200": "West hall",
+    "BB 208": "East hall",
+    "BB 203": "Lift A"
+  },
+  "links": [
+    ["Main entrance", "Central hall"],
+    ["Central hall", "West hall"],
+    ["Central hall", "East hall"],
+    ["East hall", "Lift A"],
+    ["East hall", "Stairs"],
+    ["Stairs", "BB 203"],
+    ["East hall", "Backup ramp"],
+    ["Backup ramp", "BB 203"]
+  ]
+}
