@@ -1,51 +1,94 @@
 # ClassShift
 
-ClassShift helps a campus coordinator find a step-free classroom when an elevator fails. It preserves start and end times, ranks complete room assignments and shows the minimum extra room size when the available rooms cannot accommodate the schedule.
+**When the only step-free route closes, where can the whole class meet?**
 
-## Run the demo
+[**Launch the live demo**](https://classshift.vercel.app/) · [Try the two scenarios](#try-the-two-scenarios) · [Run locally](#run-locally) · [Cosmo Hacks 2026](https://cosmohacks.devpost.com/)
 
-Open **dist/index.html** in a modern browser. The production build includes the timetable, styles, fonts and optimizer and works from disk without a network connection. Only the optional source timetable link opens an external site. If the browser blocks clipboard access, the app selects the text for manual copying.
+[![ClassShift checks](https://github.com/tonihndko/ClassShift/actions/workflows/checks.yml/badge.svg?branch=main)](https://github.com/tonihndko/ClassShift/actions/workflows/checks.yml)
 
-### Walkthrough
+ClassShift helps a campus coordinator respond to a lift outage. It checks for another step-free route, finds room changes that keep every class on time, and explains how much extra space to request when the available rooms cannot accommodate everyone.
 
-1. On Wednesday at 13:00, select **Report disruption**, enable **Lift A out of service**, then **Apply changes**. BB 203 loses its step-free route.
-2. Select **Find replacement rooms**. Compare 75 students moved with the alternative affecting 90. The best plan moves Machine Elements I to the Computer Lab and Scientific Writing to AA 101.
-3. Select **Review changes**. Confirm the route, availability and equipment for both destinations. Approve the simulation. Copy a class notice, save the summary or print it.
-4. Switch to 16:00. The outage persists and the previous approval clears. Run the search again. Try 24 seats, then 25. Copy the request for a room that could take Manufacturing Processes. A hypothetical room cannot be approved.
-5. Edit the disruption to enable the backup ramp. Inspect the route in List view. Select any room to edit availability, step-free access, permission or equipment. Try setting Computer Lab permission to Unknown at 13:00 with the lift and ramp unavailable.
-6. Use Reset to clear changes. The simulation is local to this tab and resets on reload. No real reservations, messages or access reports are created.
+[![ClassShift dashboard showing eight classrooms, six scheduled classes and 225 students in the Wednesday 13:00 session](docs/overview.png)](https://classshift.vercel.app/)
 
-## Developer setup
+## Try the two scenarios
 
-Tested with Node 26 and npm 11. Run from the project root.
+Open the [demo](https://classshift.vercel.app/) in a browser. No account, installation or API key is required. The class schedule is historical. The building layout and access conditions are simulated.
+
+### 13:00 — Find space for 47 students
+
+1. Choose **Report disruption**, turn on **Lift A out of service** and select **Apply changes**. BB 203 loses its step-free route.
+2. Select **Find replacement rooms**. The largest vacant room has 45 seats. Scientific Writing needs 47. ClassShift finds two moves that keep both classes on schedule.
+
+| Class | Original room | New room | Students | Seats |
+| --- | --- | --- | ---: | ---: |
+| Machine Elements I | AA 101 | Computer Lab | 28 | 45 |
+| Scientific Writing | BB 203 | AA 101 | 47 | 50 |
+
+3. Compare **Best fit** with **Alternative**. Both move two classes. Moving Machine Elements I instead of Engineering Drawing affects **75 students instead of 90**.
+4. Select **Review changes**. Confirm access, availability and teaching requirements for each destination. Approve the simulation to preview and copy individual notices. You can also download or print the plan.
+
+### 16:00 — Determine the smallest backup room
+
+Keep Lift A offline and switch to **16:00**. Run the search again. Try **24 seats**, then **25**.
+
+Seven classes meet simultaneously. After the outage, only six rooms can hold even the smallest group. BB 200 has 16 seats, and the Computer Lab is occupied. A 25-seat room can take Manufacturing Processes, freeing AA 101 for 47 students. ClassShift prepares a room request and blocks approval until a real destination can be verified.
+
+**Try a different outcome.** Enable the backup ramp under **Edit disruption**. A verified route lets everyone stay in place. To test incomplete data, return to 13:00 with the lift and ramp unavailable and set Computer Lab teaching permission to **Unknown**. The app asks for verification before it relies on that room.
+
+## Why this matters
+
+[Universitas Brawijaya researchers](https://arsitektur.studentjournal.ub.ac.id/index.php/jma/article/download/2199/1131) observed wheelchair users encountering barriers between rooms and floors. [Student reporting from UIN Jakarta](https://lpminstitut.com/2025/12/23/kerusakan-lift-feb-saat-jam-kuliah/) documented lift interruptions during teaching hours. [Rock Valley College](https://www.rockvalleycollege.edu/_resources/files/procedures/2-20-040-Admin-Procedure-Inoperable-Elevator.pdf#page=3) includes classroom relocation in its outage procedure.
+
+ClassShift brings accessible routing and scheduling into one decision. The coordinator can see why a room was excluded, who else would have to move and what information still needs confirmation. Students never need to disclose a diagnosis to use the demonstration.
+
+## How the optimizer works
+
+| Step | Decision |
+| --- | --- |
+| Reachability | Breadth-first search traces operational, verified step-free paths from the main entrance. Stairs and closed links are excluded. |
+| Eligibility | Each class needs enough seats, a working projector, teaching permission and availability for the full meeting. Every class stays together. |
+| Assignment | A bitmask dynamic program tracks occupied rooms and keeps the two best complete assignments. It minimizes class moves first, then displaced enrollment. Room IDs break remaining ties. |
+| Explanation | If no assignment works, the solver tests whether missing verification could change the outcome. It identifies groups competing for too few rooms and tests one additional room at increasing enrollment thresholds. |
+| Approval | A separate validation pass checks assignments and totals. Changing a session or room setting invalidates the previous plan. A failed computation offers a retry. |
+
+The [solver](src/engine.ts) runs in a [Web Worker](src/worker.ts). The eight rooms in each session share a common start time, so a room can host at most one class in that session. This assumption keeps the search small and exact. An institution-wide timetable with staggered start times would need a different model.
+
+## Run locally
+
+The project uses React, TypeScript, Vite, Papa Parse, Zod, Lucide and Inter. Development and CI use Node.js 26 and npm. No environment variables are needed to run the app.
 
 ```sh
+git clone https://github.com/tonihndko/ClassShift.git
+cd ClassShift
 npm ci
 npm run dev
 ```
 
-Build and test with the following commands.
+To create a self-contained offline copy, run `npm run build` and open `dist/index.html`. The production build bundles the data, fonts and worker. If the browser restricts clipboard access, copy the selected text manually.
+
+## Verification
 
 ```sh
 npm run build
 npm test
 npx playwright install chromium --only-shell
 npm run test:e2e
-npm run preview
 ```
 
-The browser suite starts its own preview server on 127.0.0.1 port 4618. Use the build step first. Static hosting uses dist as its output directory. GitHub Actions runs the build and test steps on push and pull requests.
+To run the same browser suite against the public deployment from a macOS or Linux shell, use the following command.
 
-## Design and results
+```sh
+PLAYWRIGHT_BASE_URL=https://classshift.vercel.app npm run test:e2e
+```
 
-- React, Inter, Lucide, TypeScript, CSS and SVG provide the interface. Vite builds a single file. Papa Parse and Zod validate the schedule.
-- src/engine.ts uses breadth-first reachability on the synthetic graph. Every assignment requires sufficient seats, availability through the meeting end, a step-free path, permission and a projector. A second, optimistic check can identify missing verification. Unknown data never qualifies an approved plan.
-- Meetings start together within a session. A dynamic program over used-room bitmasks keeps the two best assignments ranked by class moves, total displaced enrollment and destination IDs. A separate validation pass checks the plan. The optimizer runs in a Web Worker. A change to the session or facilities invalidates the old plan.
-- For an infeasible assignment, the engine finds a group of classes with fewer candidate rooms than classes. It tries one extra fully equipped room at increasing enrollment thresholds. A timeout or worker failure offers a retry.
-- Five Vitest tests include 120 seeded comparisons against exhaustive enumeration. Six Playwright tests cover approval, print and download, shortages, permission changes, keyboard interaction, selected axe checks, clipboard fallback and worker recovery. These automated tests do not establish full accessibility conformance or field impact.
+- [Five engine tests](tests/engine.test.ts) include 120 seeded comparisons with exhaustive enumeration, both timetable scenarios, malformed data and unknown permissions.
+- [Eight Chromium tests](tests/flows.spec.ts) cover room changes, notices, capacity trials, map controls, filtering, keyboard interaction, narrow screens, selected axe accessibility checks and recovery after a worker error.
+- [GitHub Actions](.github/workflows/checks.yml) builds and tests pushes and pull requests. Vercel builds the production site from `main` using [the deployment configuration](vercel.json).
 
-## Sources, limits and AI disclosure
+## Data, limits and credits
 
-The 16 rows in data/ITS-Wednesday-Schedule.csv were transcribed and translated from the [ITS historical timetable, page 2](https://www.its.ac.id/tmi/wp-content/uploads/sites/51/2024/10/Jadwal-Perkuliahan-DTMI-Semester-Gasal-2024-2025.pdf#page=2). The illustrative layout, route connections, operating hours, lift, ramp, permissions, equipment and outages are fictional. The schedule contains no student identities. A real deployment would require verified building data, approval authority, access controls and validation by staff and students. Do not use this demo to navigate a campus or respond to emergencies.
+The [16-row English dataset](data/ITS-Wednesday-Schedule.csv) was transcribed and translated from the [ITS Industrial Mechanical Engineering timetable, 2024–25, page 2](https://www.its.ac.id/tmi/wp-content/uploads/sites/51/2024/10/Jadwal-Perkuliahan-DTMI-Semester-Gasal-2024-2025.pdf#page=2). Room identifiers, capacities, course codes and enrollment come from that source. The [scenario file](data/scenario.json) supplies illustrative access conditions. The demo does not describe an actual outage at ITS.
 
-Codex assisted with research, product design, implementation, tests and documentation. Describe your own contributions and AI assistance accurately in your submission. Review the code, source credits and [event rules](https://cosmohacks.devpost.com/rules) before publishing.
+**Simulation boundary.** Changes live in the current browser tab and clear on reload or reset. The demo sends no messages and reserves no rooms. It is unsuitable for emergency navigation. The test results establish behavior on the supplied scenarios. Measuring attendance impact and validating the routes would require a campus pilot with students and staff.
+
+Built for the **Tech for Student & Community Life** theme at Cosmo Hacks 2026. OpenAI Codex assisted with research, requirements, interface design, implementation, testing, deployment and documentation. The runtime makes decisions with deterministic algorithms and uses no AI service. Icons come from [Lucide](https://lucide.dev/). The bundled Inter typeface uses the [SIL Open Font License](FONT-LICENSE.txt).
